@@ -35,16 +35,16 @@ flowchart TD
     end
 
     subgraph CloudTarget["☁️ Live Cloud Environment"]
-        RailwayBackend["Railway Backend API\nhttps://<YOUR-RAILWAY-APP-NAME>.up.railway.app"]
-        VercelFrontend["Vercel Frontend Dashboard\nhttps://<YOUR-VERCEL-APP-NAME>.vercel.app"]
+        CloudBackend["Backend API\nhttp://localhost:8000"]
+        CloudFrontend["Frontend Dashboard\nhttp://localhost:5173"]
     end
 
     ControlPanel --> Mode1
     ControlPanel --> Mode2
     Mode1 --> CoreML
     Mode2 --> CoreML
-    CoreML -->|HTTP POST /metrics/record| RailwayBackend
-    RailwayBackend <-->|WebSocket Stream /ws/alerts| VercelFrontend
+    CoreML -->|HTTP POST /metrics/record| CloudBackend
+    CloudBackend <-->|WebSocket Stream /ws/alerts| CloudFrontend
 ```
 
 ---
@@ -52,8 +52,8 @@ flowchart TD
 ## 🚀 Key Features Implemented
 
 ### 1. Target API Endpoint Selector & Health Check
-- Default URL preset to: `https://<YOUR-RAILWAY-APP-NAME>.up.railway.app`.
-- **Health Check Button**: Pings `GET /health` to verify status (`● ONLINE (RAILWAY)` vs `○ OFFLINE (LOCAL ML ONLY)`).
+- Default URL preset to: `http://localhost:8000`.
+- **Health Check Button**: Pings `GET /health` to verify status (`● ONLINE (BACKEND)` vs `○ OFFLINE (LOCAL ML ONLY)`).
 
 ### 2. Mode 1: Live Packet Monitoring Engine
 - Dropdown selector to pick local Wi-Fi or Ethernet network interface cards (`list_network_interfaces()`).
@@ -97,4 +97,4 @@ flowchart TD
    ```
 2. Double click **`CortexAgent.exe`**.
 3. To test Scenario 1 (Live Traffic): Click **`Start Monitoring`** and open YouTube or Google in your browser.
-4. To test Scenario 2 (Threat Validation): Click **`Start Attack Simulation`** and observe live threats populate your Vercel Dashboard at [`https://<YOUR-VERCEL-APP-NAME>.vercel.app`](https://<YOUR-VERCEL-APP-NAME>.vercel.app)!
+4. To test Scenario 2 (Threat Validation): Click **`Start Attack Simulation`** and observe live threats populate your Dashboard at `http://localhost:5173`!

@@ -357,7 +357,7 @@ async def get_daily_alert_report() -> Dict[str, Any]:
 
 @router.post("/alerts/record", summary="Record Live Alert Event", tags=["Live Monitoring"])
 async def record_alert_event(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Records a live prediction alert into Railway's alerts.db so it streams via WebSockets."""
+    """Records a live prediction alert into alerts.db so it streams via WebSockets."""
     pred_res = {
         "Attack_Type": payload.get("attack_type", payload.get("Attack_Type", "BENIGN")),
         "Prediction_Confidence": float(payload.get("confidence", payload.get("Prediction_Confidence", 0.99))),

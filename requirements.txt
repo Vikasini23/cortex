@@ -20,6 +20,7 @@ xgboost==2.1.0
 lightgbm==4.5.0
 catboost==1.2.5
 psutil==6.0.0
+customtkinter==5.2.2
 
 # Security, Web & Networking
 pyjwt==2.8.0

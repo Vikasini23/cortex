@@ -159,7 +159,10 @@ class NIDSPredictor:
         results = []
         for i in range(len(df)):
             raw_pred = preds[i]
-            attack_type = ATTACK_LABELS.get(int(raw_pred), str(raw_pred))
+            try:
+                attack_type = ATTACK_LABELS.get(int(raw_pred), str(raw_pred))
+            except (ValueError, TypeError):
+                attack_type = str(raw_pred)
 
             if probs is not None and i < len(probs):
                 row_probs = probs[i]

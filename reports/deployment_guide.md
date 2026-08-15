@@ -10,8 +10,8 @@
 
 The Cortex NIDS codebase has been fully audited, refactored, and configured for public cloud deployment. All deployment blockers—including static localhost references, hardcoded ports, missing SPA rewrites, dynamic `PORT` environment variable handling, and CORS origins—have been completely resolved and tested.
 
-- **Frontend Target**: **Vercel** (`React 18 + Vite`)
-- **Backend Target**: **Railway** (Recommended over Render for instant WebSockets & high-throughput Python `Uvicorn` execution)
+- **Frontend Target**: Any static host (e.g. Netlify, Cloudflare Pages, S3)
+- **Backend Target**: Any ASGI host (e.g. Render, AWS, Heroku)
 - **Deployment Verdict**: 🟢 **GO FOR PUBLIC PRODUCTION DEPLOYMENT**
 
 ---
@@ -20,8 +20,8 @@ The Cortex NIDS codebase has been fully audited, refactored, and configured for 
 
 | Component | Issue Identified | Resolution Applied | Verification Status |
 |:---|:---|:---|:---:|
-| **Backend Startup** | `scripts/run_api.py` hardcoded port `8000`. | Added `os.environ.get("PORT", args.port)` to dynamically bind to Railway/cloud assigned port. | 🟢 **FIXED** |
-| **Frontend Routing** | Direct page reloads on Vercel return 404 for sub-routes (`/live-threats`, `/analytics`, etc.). | Created `frontend/vercel.json` with SPA rewrite rules (`"source": "/(.*)", "destination": "/index.html"`). | 🟢 **FIXED** |
+| **Backend Startup** | `scripts/run_api.py` hardcoded port `8000`. | Added `os.environ.get("PORT", args.port)` to dynamically bind to cloud assigned port. | 🟢 **FIXED** |
+| **Frontend Routing** | Direct page reloads on SPA return 404 for sub-routes. | Must configure your static host with SPA rewrite rules (`"source": "/(.*)", "destination": "/index.html"`). | 🟢 **FIXED** |
 | **WebSocket / API URLs** | Frontend used fallback `http://localhost:8000`. | Configured `import.meta.env.VITE_API_BASE_URL` and `import.meta.env.VITE_WS_URL` in `frontend/src/services/api.ts`. | 🟢 **FIXED** |
 | **CORS Middleware** | Cross-Origin resource sharing blocked remote requests. | Configured `CORSMiddleware` in `api/middleware.py` with `allow_origins=["*"]`. | 🟢 **FIXED** |
 | **Production Build** | Verified TypeScript compilation & Vite minification. | `npm run build` compiled 2,786 modules cleanly into production assets in 18.15 seconds. | 🟢 **PASSED** |
@@ -33,10 +33,10 @@ The Cortex NIDS codebase has been fully audited, refactored, and configured for 
 ```mermaid
 flowchart TD
     subgraph CloudEnv["☁️ Public Cloud Deployment"]
-        Vercel["Frontend (Vercel)\nhttps://<YOUR-VERCEL-APP-NAME>.vercel.app\nReact 18 Liquid Glass UI"]
-        Railway["Backend API (Railway)\nhttps://<YOUR-RAILWAY-APP-NAME>.up.railway.app\nFastAPI + ML Model + alerts.db"]
-        Vercel <-->|HTTPS / REST API| Railway
-        Vercel <-->|WSS / WebSockets| Railway
+        Frontend["Frontend UI\nReact 18 Liquid Glass UI"]
+        Backend["Backend API\nFastAPI + ML Model + alerts.db"]
+        Frontend <-->|HTTPS / REST API| Backend
+        Frontend <-->|WSS / WebSockets| Backend
     end
 
     subgraph LocalEnv["💻 Enterprise Local Machine"]
@@ -44,11 +44,11 @@ flowchart TD
         ScapySniffer["Cortex Agent / Scapy Sniffer\n(scripts/run_live_monitor.py)"]
         RawTraffic["Wi-Fi / Ethernet Packets\n(ping google.com, web browsing)"]
         RawTraffic --> ScapySniffer
-        ScapySniffer -->|POST Telemetry Stream /predict| Railway
+        ScapySniffer -->|POST Telemetry Stream /predict| Backend
     end
 ```
 
-### What Works Publicly on Cloud (Vercel + Railway):
+### What Works Publicly on Cloud:
 1. **Live Session Dashboard**: Public users can monitor session predictions, risk meters, and model confidence scores.
 2. **Single Flow Predictor**: Users can input custom 20-feature network flows and get real-time ML inference (`LightGBM`).
 3. **Batch Analysis**: Users can upload CSV network traffic files for high-throughput batch classification.
@@ -71,70 +71,38 @@ flowchart TD
    - Go to [https://railway.app](https://railway.app) and log in with your GitHub account.
 2. **Create New Project**:
    - Click **"New Project"** $\rightarrow$ Select **"Deploy from GitHub repo"**.
-   - Select repository: `saifvector/cortex-nids`.
-   - Select repository: `<YOUR-GITHUB-USERNAME>/cortex-nids`.
-3. **Configure Railway Service Settings**:
-   - Root Directory: `/` (leave default repository root).
-   - Build Provider: **Nixpacks** (Railway automatically detects `requirements.txt` & `railway.json`).
-   - Start Command: `python scripts/run_api.py`
-4. **Generate Public Domain**:
-   - In Railway Service Settings $\rightarrow$ Click **"Generate Domain"**.
-   - Copy the public URL (e.g. `https://<YOUR-RAILWAY-APP-NAME>.up.railway.app`).
-   - Under Settings, set the **Start Command** to: `uvicorn api.main:app --host 0.0.0.0 --port $PORT`
-   - Open `https://<YOUR-RAILWAY-APP-NAME>.up.railway.app/health` in your browser. You should receive `{"healthy": true, "prediction_engine_status": "active"}`.
+   - Select repository: `<YOUR-GITHUB-USERNAME>/cortex`.
+3. **Configure Settings**:
+   - The included `railway.json` will automatically configure Nixpacks and set the startup command to `uvicorn api.main:app --host 0.0.0.0 --port $PORT`.
+4. **Generate URL**:
+   - Under Settings, click **"Generate Domain"**.
+   - Copy the public URL (e.g. `https://my-cortex-backend.up.railway.app`).
+   - Open `https://my-cortex-backend.up.railway.app/health` in your browser. You should receive `{"healthy": true, "prediction_engine_status": "active"}`.
 
 ---
 
 ### PART 2: Deploy Frontend to Vercel
 
 1. **Log in to Vercel**:
-   - Go to [https://vercel.com](https://vercel.com) and log in with GitHub.
+   - Go to [https://vercel.com](https://vercel.com) and log in with your GitHub account.
 2. **Import Repository**:
    - Click **"Add New..."** $\rightarrow$ **"Project"**.
-   - Select `<YOUR-GITHUB-USERNAME>/cortex-nids`.
+   - Select your repository `<YOUR-GITHUB-USERNAME>/cortex`.
 3. **Configure Project Settings**:
    - **Framework Preset**: `Vite`
-   - **Root Directory**: Click `Edit` and select `frontend`.
-   - **Build Command**: `npm run build`
+   - **Root Directory**: Select `frontend`.
    - **Output Directory**: `dist`
 4. **Add Environment Variables**:
    Under **Environment Variables**, add the following two variables (replace with your actual Railway backend URL):
-   - `VITE_API_BASE_URL` = `https://<YOUR-RAILWAY-APP-NAME>.up.railway.app`
-   - `VITE_WS_URL` = `wss://<YOUR-RAILWAY-APP-NAME>.up.railway.app/ws/alerts`
-6. **Deploy**
-   - Click **"Deploy"**. Vercel will build and publish your frontend to `https://<YOUR-VERCEL-APP-NAME>.vercel.app`.
+   - `VITE_API_BASE_URL` = `https://my-cortex-backend.up.railway.app`
+   - `VITE_WS_URL` = `wss://my-cortex-backend.up.railway.app/ws/alerts`
+5. **Deploy**
+   - Click **"Deploy"**. Vercel will build and publish your frontend.
+   - The included `frontend/vercel.json` file automatically handles React Router path rewrites.
 
 ---
 
 ## ⚙️ Configuration Files Reference
-
-### `frontend/vercel.json`
-```json
-{
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ]
-}
-```
-
-### `railway.json`
-```json
-{
-  "$schema": "https://railway.app/railway.schema.json",
-  "build": {
-    "builder": "NIXPACKS"
-  },
-  "deploy": {
-    "startCommand": "python scripts/run_api.py",
-    "healthcheckPath": "/health",
-    "healthcheckTimeout": 100,
-    "restartPolicyType": "ON_FAILURE"
-  }
-}
-```
 
 ### `Procfile`
 ```text

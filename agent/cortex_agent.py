@@ -94,7 +94,8 @@ class CortexAgentGUI(ctk.CTk):
         self.sim_thread = None
 
         # ── Components ──
-        self.target_api_url = "https://<YOUR-RAILWAY-APP-NAME>.up.railway.app"
+        # You can toggle this to point to localhost or your cloud backend
+        self.target_api_url = "https://web-production-a94ef.up.railway.app"
         self.selected_interface = ""
         self.selected_profile = "Balanced Mix"
         self.sim_interval = 0.5
@@ -913,7 +914,7 @@ class CortexAgentGUI(ctk.CTk):
                 if req.getcode() == 200:
                     self.backend_online = True
                     self.after(0, lambda: self.backend_badge.configure(
-                        text="  ●  ONLINE (RAILWAY)", text_color=GREEN))
+                        text="  ●  ONLINE (BACKEND)", text_color=GREEN))
                     self.log("SUCCESS", f"Connected to Cloud Backend API: {url}")
                     return
             except Exception:
@@ -1292,7 +1293,7 @@ class CortexAgentGUI(ctk.CTk):
                     dst_port=dst_port
                 )
 
-            # 3. Post Telemetry to Cloud Backend (Railway API)
+            # 3. Post Telemetry to Cloud Backend (API)
             if self.backend_online:
                 try:
                     # Metric summary counter

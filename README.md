@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License" />
 </p>
 
-[**Live Website**](https://<YOUR-VERCEL-APP-NAME>.vercel.app) • [**Live Cloud API**](https://<YOUR-RAILWAY-APP-NAME>.up.railway.app/health) • [**GitHub Repository**](https://github.com/saifvector/cortex-nids) • [**Quick Start**](#quick-start--installation) • [**Desktop Agent Guide**](#cortexagentexe---standalone-desktop-app)
+[**GitHub Repository**](https://github.com/saifvector/cortex-nids) • [**Quick Start**](#quick-start--installation) • [**Desktop Agent Guide**](#cortexagentexe---standalone-desktop-app)
 
 ---
 
@@ -24,7 +24,7 @@
 **Cortex NIDS** is an enterprise-class, machine learning-powered Security Operations Center (SOC) platform designed to sniff, classify, score, and neutralize high-throughput network threats in real time. 
 
 Powered by a **LightGBM Classifier Engine (`99.87%` accuracy, `<15ms` latency)** trained on 2.83M CICIDS2017 flow samples, Cortex NIDS combines:
-1. **Live Cloud Platform (Vercel + Railway)**: Real-time WebSockets threat streaming, analytical heatmaps, and downloadable PDF security audit reports.
+1. **Live Cloud Platform**: Real-time WebSockets threat streaming, analytical heatmaps, and downloadable PDF security audit reports.
 2. **Standalone Desktop Agent (`CortexAgent.exe`)**: Desktop GUI with real-time socket packet sniffing, live Windows process identification (`[brave.exe]`, `[Code.exe]`, `[svchost.exe]`), and a built-in **Threat Validation Laboratory**.
 
 ---
@@ -47,7 +47,7 @@ REAL-TIME DETECTION CONSOLE
 * 📡 **Mode 1: Live Packet Monitor**: Sniffs real network traffic from active network adapters, computes 20-feature 5-tuple flow metrics, and streams predictions in `<15ms`.
 * ⚡ **Mode 2: Threat Validation Laboratory**: Generates calibrated attack vectors (**DoS GoldenEye**, **DDoS**, **PortScan**, **Botnet C2**) to benchmark and test detection accuracy on-demand.
 * 🔎 **Automatic Windows Process Name Resolution**: Uses real-time kernel socket table lookups (`psutil.net_connections`) to match network flows to responsible active executables (`[brave.exe]`, `[chrome.exe]`, `[msedge.exe]`, `[Code.exe]`, `[svchost.exe]`, `[git.exe]`).
-* ☁️ **Cloud Synchronization**: Posts detected security incidents live to the Railway backend API and streams them instantly to the Vercel web console over WebSockets.
+* ☁️ **Cloud Synchronization**: Posts detected security incidents live to the backend API and streams them instantly to the web console over WebSockets.
 
 ---
 
@@ -79,10 +79,10 @@ flowchart TD
     end
 
     subgraph Cloud["Production Cloud Infrastructure"]
-        API["Railway Backend API (FastAPI)"]
-        DB[(Railway SQLite Archive)]
+        API["Backend API (FastAPI)"]
+        DB[(SQLite Archive)]
         WS["WebSocket Broadcast Engine"]
-        WEB["Vercel Frontend UI (React 18)"]
+        WEB["Frontend UI (React 18)"]
         
         D1 -- "POST /alerts/record" --> API
         API --> DB
@@ -97,9 +97,9 @@ flowchart TD
 
 | Service | Access URL | Description |
 | :--- | :--- | :--- |
-| **Vercel Web App** | [https://<YOUR-VERCEL-APP-NAME>.vercel.app](https://<YOUR-VERCEL-APP-NAME>.vercel.app) | Live Production Liquid Glass SOC Platform |
-| **Live Threat Stream** | [https://<YOUR-VERCEL-APP-NAME>.vercel.app/live-threats](https://<YOUR-VERCEL-APP-NAME>.vercel.app/live-threats) | Real-time WebSocket Threat Monitor |
-| **Railway API Health** | [https://<YOUR-RAILWAY-APP-NAME>.up.railway.app/health](https://<YOUR-RAILWAY-APP-NAME>.up.railway.app/health) | Production FastAPI Cloud API Endpoint |
+| **Web App** | `http://localhost:5173` | Live Production Liquid Glass SOC Platform |
+| **Live Threat Stream** | `ws://localhost:8000/ws/alerts` | Real-time WebSocket Threat Monitor |
+| **API Health** | `http://localhost:8000/health` | Production FastAPI Cloud API Endpoint |
 | **Desktop Executable** | [`dist/CortexAgent.exe`](file:///c:/Users/saifu/Desktop/Network%20Intrusion%20Detection/dist/CortexAgent.exe) | Standalone Windows GUI Security Agent (`147MB`) |
 | **Local React UI** | [http://localhost:3000](http://localhost:3000) | Local Development React Platform |
 | **Local FastAPI Docs** | [http://localhost:8000/docs](http://localhost:8000/docs) | Interactive OpenAPI Swagger Reference |
@@ -119,7 +119,7 @@ You can test live intrusion detection using either the **Standalone Desktop Appl
    *Open Brave, Chrome, or VS Code to observe live process-attributed network traffic.*
 3. **Run Threat Test**:
    Click **`⚡ Threat Lab`** -> Select **`DoS GoldenEye Flood`** or **`DDoS Attack Vector`** -> Click **`⚡ Start Simulation`**.
-   *Watch red threat alerts stream live on both the desktop console and the public Vercel website!*
+   *Watch red threat alerts stream live on both the desktop console and the web dashboard!*
 
 ---
 
