@@ -35,8 +35,8 @@ flowchart TD
     end
 
     subgraph CloudTarget["☁️ Live Cloud Environment"]
-        RailwayBackend["Railway Backend API\nhttps://web-production-31259.up.railway.app"]
-        VercelFrontend["Vercel Frontend Dashboard\nhttps://cortex-nids.vercel.app"]
+        RailwayBackend["Railway Backend API\nhttps://<YOUR-RAILWAY-APP-NAME>.up.railway.app"]
+        VercelFrontend["Vercel Frontend Dashboard\nhttps://<YOUR-VERCEL-APP-NAME>.vercel.app"]
     end
 
     ControlPanel --> Mode1
@@ -52,7 +52,7 @@ flowchart TD
 ## 🚀 Key Features Implemented
 
 ### 1. Target API Endpoint Selector & Health Check
-- Default URL preset to: `https://web-production-31259.up.railway.app`.
+- Default URL preset to: `https://<YOUR-RAILWAY-APP-NAME>.up.railway.app`.
 - **Health Check Button**: Pings `GET /health` to verify status (`● ONLINE (RAILWAY)` vs `○ OFFLINE (LOCAL ML ONLY)`).
 
 ### 2. Mode 1: Live Packet Monitoring Engine
@@ -97,4 +97,4 @@ flowchart TD
    ```
 2. Double click **`CortexAgent.exe`**.
 3. To test Scenario 1 (Live Traffic): Click **`Start Monitoring`** and open YouTube or Google in your browser.
-4. To test Scenario 2 (Threat Validation): Click **`Start Attack Simulation`** and observe live threats populate your Vercel Dashboard at [`https://cortex-nids.vercel.app`](https://cortex-nids.vercel.app)!
+4. To test Scenario 2 (Threat Validation): Click **`Start Attack Simulation`** and observe live threats populate your Vercel Dashboard at [`https://<YOUR-VERCEL-APP-NAME>.vercel.app`](https://<YOUR-VERCEL-APP-NAME>.vercel.app)!

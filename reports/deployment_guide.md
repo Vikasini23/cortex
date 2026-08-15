@@ -33,8 +33,8 @@ The Cortex NIDS codebase has been fully audited, refactored, and configured for 
 ```mermaid
 flowchart TD
     subgraph CloudEnv["☁️ Public Cloud Deployment"]
-        Vercel["Frontend (Vercel)\nhttps://cortex-nids.vercel.app\nReact 18 Liquid Glass UI"]
-        Railway["Backend API (Railway)\nhttps://cortex-nids.up.railway.app\nFastAPI + ML Model + alerts.db"]
+        Vercel["Frontend (Vercel)\nhttps://<YOUR-VERCEL-APP-NAME>.vercel.app\nReact 18 Liquid Glass UI"]
+        Railway["Backend API (Railway)\nhttps://<YOUR-RAILWAY-APP-NAME>.up.railway.app\nFastAPI + ML Model + alerts.db"]
         Vercel <-->|HTTPS / REST API| Railway
         Vercel <-->|WSS / WebSockets| Railway
     end
@@ -68,29 +68,30 @@ flowchart TD
 ### PART 1: Deploy Backend to Railway
 
 1. **Log in to Railway**:
-   - Go to [https://railway.app](https://railway.app) and log in with your GitHub account (`saifvector`).
+   - Go to [https://railway.app](https://railway.app) and log in with your GitHub account.
 2. **Create New Project**:
    - Click **"New Project"** $\rightarrow$ Select **"Deploy from GitHub repo"**.
    - Select repository: `saifvector/cortex-nids`.
+   - Select repository: `<YOUR-GITHUB-USERNAME>/cortex-nids`.
 3. **Configure Railway Service Settings**:
    - Root Directory: `/` (leave default repository root).
    - Build Provider: **Nixpacks** (Railway automatically detects `requirements.txt` & `railway.json`).
    - Start Command: `python scripts/run_api.py`
 4. **Generate Public Domain**:
    - In Railway Service Settings $\rightarrow$ Click **"Generate Domain"**.
-   - Copy the public URL (e.g. `https://cortex-nids-production.up.railway.app`).
-5. **Verify Backend Health**:
-   - Open `https://cortex-nids-production.up.railway.app/health` in your browser. You should receive `{"healthy": true, "prediction_engine_status": "active"}`.
+   - Copy the public URL (e.g. `https://<YOUR-RAILWAY-APP-NAME>.up.railway.app`).
+   - Under Settings, set the **Start Command** to: `uvicorn api.main:app --host 0.0.0.0 --port $PORT`
+   - Open `https://<YOUR-RAILWAY-APP-NAME>.up.railway.app/health` in your browser. You should receive `{"healthy": true, "prediction_engine_status": "active"}`.
 
 ---
 
 ### PART 2: Deploy Frontend to Vercel
 
 1. **Log in to Vercel**:
-   - Go to [https://vercel.com](https://vercel.com) and log in with GitHub (`saifvector`).
+   - Go to [https://vercel.com](https://vercel.com) and log in with GitHub.
 2. **Import Repository**:
    - Click **"Add New..."** $\rightarrow$ **"Project"**.
-   - Select `saifvector/cortex-nids`.
+   - Select `<YOUR-GITHUB-USERNAME>/cortex-nids`.
 3. **Configure Project Settings**:
    - **Framework Preset**: `Vite`
    - **Root Directory**: Click `Edit` and select `frontend`.
@@ -98,10 +99,10 @@ flowchart TD
    - **Output Directory**: `dist`
 4. **Add Environment Variables**:
    Under **Environment Variables**, add the following two variables (replace with your actual Railway backend URL):
-   - `VITE_API_BASE_URL` = `https://cortex-nids-production.up.railway.app`
-   - `VITE_WS_URL` = `wss://cortex-nids-production.up.railway.app/ws/alerts`
-5. **Deploy**:
-   - Click **"Deploy"**. Vercel will build and publish your frontend to `https://cortex-nids.vercel.app`.
+   - `VITE_API_BASE_URL` = `https://<YOUR-RAILWAY-APP-NAME>.up.railway.app`
+   - `VITE_WS_URL` = `wss://<YOUR-RAILWAY-APP-NAME>.up.railway.app/ws/alerts`
+6. **Deploy**
+   - Click **"Deploy"**. Vercel will build and publish your frontend to `https://<YOUR-VERCEL-APP-NAME>.vercel.app`.
 
 ---
 

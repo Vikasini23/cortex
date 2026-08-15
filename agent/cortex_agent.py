@@ -94,7 +94,7 @@ class CortexAgentGUI(ctk.CTk):
         self.sim_thread = None
 
         # ── Components ──
-        self.target_api_url = "https://web-production-31259.up.railway.app"
+        self.target_api_url = "https://<YOUR-RAILWAY-APP-NAME>.up.railway.app"
         self.selected_interface = ""
         self.selected_profile = "Balanced Mix"
         self.sim_interval = 0.5

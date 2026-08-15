@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License" />
 </p>
 
-[**Live Website**](https://cortex-nids.vercel.app) • [**Live Cloud API**](https://web-production-31259.up.railway.app/health) • [**GitHub Repository**](https://github.com/saifvector/cortex-nids) • [**Quick Start**](#quick-start--installation) • [**Desktop Agent Guide**](#cortexagentexe---standalone-desktop-app)
+[**Live Website**](https://<YOUR-VERCEL-APP-NAME>.vercel.app) • [**Live Cloud API**](https://<YOUR-RAILWAY-APP-NAME>.up.railway.app/health) • [**GitHub Repository**](https://github.com/saifvector/cortex-nids) • [**Quick Start**](#quick-start--installation) • [**Desktop Agent Guide**](#cortexagentexe---standalone-desktop-app)
 
 ---
 
@@ -97,9 +97,9 @@ flowchart TD
 
 | Service | Access URL | Description |
 | :--- | :--- | :--- |
-| **Vercel Web App** | [https://cortex-nids.vercel.app](https://cortex-nids.vercel.app) | Live Production Liquid Glass SOC Platform |
-| **Live Threat Stream** | [https://cortex-nids.vercel.app/live-threats](https://cortex-nids.vercel.app/live-threats) | Real-time WebSocket Threat Monitor |
-| **Railway API Health** | [https://web-production-31259.up.railway.app/health](https://web-production-31259.up.railway.app/health) | Production FastAPI Cloud API Endpoint |
+| **Vercel Web App** | [https://<YOUR-VERCEL-APP-NAME>.vercel.app](https://<YOUR-VERCEL-APP-NAME>.vercel.app) | Live Production Liquid Glass SOC Platform |
+| **Live Threat Stream** | [https://<YOUR-VERCEL-APP-NAME>.vercel.app/live-threats](https://<YOUR-VERCEL-APP-NAME>.vercel.app/live-threats) | Real-time WebSocket Threat Monitor |
+| **Railway API Health** | [https://<YOUR-RAILWAY-APP-NAME>.up.railway.app/health](https://<YOUR-RAILWAY-APP-NAME>.up.railway.app/health) | Production FastAPI Cloud API Endpoint |
 | **Desktop Executable** | [`dist/CortexAgent.exe`](file:///c:/Users/saifu/Desktop/Network%20Intrusion%20Detection/dist/CortexAgent.exe) | Standalone Windows GUI Security Agent (`147MB`) |
 | **Local React UI** | [http://localhost:3000](http://localhost:3000) | Local Development React Platform |
 | **Local FastAPI Docs** | [http://localhost:8000/docs](http://localhost:8000/docs) | Interactive OpenAPI Swagger Reference |
