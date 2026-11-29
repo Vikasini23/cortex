@@ -80,7 +80,8 @@ class APIService:
                 src_ip=flow_data.get("_src_ip", "API-Client"),
                 dst_ip=flow_data.get("_dst_ip", "API-Server"),
                 protocol=flow_data.get("_protocol", "TCP"),
-                dst_port=int(flow_data.get("Destination Port", 80))
+                dst_port=int(flow_data.get("Destination Port", 80)),
+                app_name=str(flow_data.get("_app_name", flow_data.get("app_name", "")) or "")
             )
 
             return result

@@ -71,8 +71,13 @@ class NetworkFlow:
         self.init_win_bwd = 0
         self.act_data_pkt_fwd = 0
         self.min_seg_size_fwd = 20
+        self.app_name: Optional[str] = None
 
     def add_packet(self, pkt: Any, is_fwd: bool, pkt_time: float) -> None:
+        if not self.app_name:
+            pkt_app = getattr(pkt, "app_name", None)
+            if pkt_app:
+                self.app_name = str(pkt_app)
         duration_since_last = pkt_time - self.last_seen
         if duration_since_last > 0:
             self.all_iats.append(duration_since_last)
@@ -169,7 +174,8 @@ class NetworkFlow:
             "_dst_port": float(self.dst_port),
             "_protocol": self.protocol,
             "_start_time": self.start_time,
-            "_last_seen": self.last_seen
+            "_last_seen": self.last_seen,
+            "_app_name": self.app_name or ""
         }
 
 

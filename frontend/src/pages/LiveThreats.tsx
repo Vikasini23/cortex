@@ -13,7 +13,10 @@ interface LiveFlowEvent {
   confidence: number;
   riskScore: number;
   riskLevel: 'Low' | 'Medium' | 'High' | 'Critical';
+  appName: string;
   srcIp: string;
+  dstIp?: string;
+  protocol?: string;
   destPort: number;
   latencyMs: number;
 }
@@ -54,7 +57,10 @@ export const LiveThreats: React.FC = () => {
             confidence: typeof data.confidence === 'number' ? data.confidence : 0.99,
             riskScore: typeof data.risk_score === 'number' ? data.risk_score : 0,
             riskLevel: data.risk_level || 'Low',
+            appName: typeof data.app_name === 'string' ? data.app_name.trim() : '',
             srcIp: data.src_ip || '192.168.1.1',
+            dstIp: data.dst_ip || '',
+            protocol: data.protocol || 'TCP',
             destPort: data.dst_port || 80,
             latencyMs: typeof data.prediction_time_ms === 'number' ? Math.round(data.prediction_time_ms * 1000) / 1000 : 0.035,
           };
@@ -93,8 +99,12 @@ export const LiveThreats: React.FC = () => {
   const filteredEvents = events.filter((e) => {
     const matchesLevel = filterLevel === 'All' || e.riskLevel === filterLevel;
     const matchesAttack = filterAttack === 'All' || e.attack === filterAttack;
-    const matchesIp = searchIp.trim() === '' || e.srcIp.toLowerCase().includes(searchIp.trim().toLowerCase());
-    return matchesLevel && matchesAttack && matchesIp;
+    const query = searchIp.trim().toLowerCase();
+    const matchesSearch =
+      query === '' ||
+      (e.appName || '').toLowerCase().includes(query) ||
+      e.srcIp.toLowerCase().includes(query);
+    return matchesLevel && matchesAttack && matchesSearch;
   });
 
   return (
@@ -144,12 +154,12 @@ export const LiveThreats: React.FC = () => {
       {/* Filter Controls Bar */}
       <div className="liquid-glass-card p-4 rounded-2xl">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {/* Search Source IP */}
+          {/* Search Application or IP */}
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Filter Source IP..."
+              placeholder="Filter Application or IP..."
               value={searchIp}
               onChange={(e) => setSearchIp(e.target.value)}
               className="w-full bg-white/[0.03] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
@@ -213,7 +223,7 @@ export const LiveThreats: React.FC = () => {
                 <tr>
                   <th className="p-3">Event ID</th>
                   <th className="p-3">Timestamp</th>
-                  <th className="p-3">Source IP</th>
+                  <th className="p-3">Application</th>
                   <th className="p-3">Dest Port</th>
                   <th className="p-3">Predicted Attack</th>
                   <th className="p-3">Confidence</th>
@@ -235,7 +245,7 @@ export const LiveThreats: React.FC = () => {
                     >
                       <td className="p-3 text-slate-400 font-semibold">{evt.id}</td>
                       <td className="p-3 text-slate-400">{evt.timestamp}</td>
-                      <td className="p-3 text-slate-300">{evt.srcIp}</td>
+                      <td className="p-3 text-cyan-300 font-semibold">{evt.appName || evt.srcIp}</td>
                       <td className="p-3 text-slate-400">{evt.destPort}</td>
                       <td className="p-3 font-bold text-white">{evt.attack}</td>
                       <td className="p-3 text-emerald-400">{(evt.confidence * 100).toFixed(2)}%</td>
@@ -299,9 +309,19 @@ export const LiveThreats: React.FC = () => {
                 <span className="text-cyan-400">{selectedEvent.latencyMs} ms</span>
               </div>
               <div className="flex justify-between p-2.5 rounded-xl bg-[#04070E]/60 border border-white/10">
+                <span className="text-slate-400">Live Application</span>
+                <span className="text-cyan-300 font-bold">{selectedEvent.appName || 'Unknown'}</span>
+              </div>
+              <div className="flex justify-between p-2.5 rounded-xl bg-[#04070E]/60 border border-white/10">
                 <span className="text-slate-400">Source Host IP</span>
                 <span className="text-slate-200">{selectedEvent.srcIp}</span>
               </div>
+              {selectedEvent.dstIp && (
+                <div className="flex justify-between p-2.5 rounded-xl bg-[#04070E]/60 border border-white/10">
+                  <span className="text-slate-400">Destination Host IP</span>
+                  <span className="text-slate-200">{selectedEvent.dstIp}</span>
+                </div>
+              )}
               <div className="flex justify-between p-2.5 rounded-xl bg-[#04070E]/60 border border-white/10">
                 <span className="text-slate-400">Target Port</span>
                 <span className="text-slate-200">{selectedEvent.destPort}</span>

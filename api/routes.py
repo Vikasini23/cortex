@@ -371,7 +371,8 @@ async def record_alert_event(payload: Dict[str, Any]) -> Dict[str, Any]:
         src_ip=payload.get("src_ip", "192.168.1.100"),
         dst_ip=payload.get("dst_ip", "10.0.0.1"),
         protocol=payload.get("protocol", "TCP"),
-        dst_port=int(payload.get("dst_port", 80))
+        dst_port=int(payload.get("dst_port", 80)),
+        app_name=str(payload.get("app_name", "") or "")
     )
     return {"status": "recorded", "alert_id": alert.get("id")}
 

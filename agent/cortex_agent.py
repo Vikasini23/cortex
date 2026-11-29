@@ -24,7 +24,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 # Production Imports (REUSING EXISTING CODEBASE)
-from src.packet_capture import list_network_interfaces, PacketCapturer
+from src.packet_capture import list_network_interfaces, PacketCapturer, resolve_process_name
 from src.flow_builder import FlowBuilder
 from src.prediction_service import PredictionService
 from src.alert_engine import AlertEngine
@@ -1185,58 +1185,20 @@ class CortexAgentGUI(ctk.CTk):
     #  SHARED PRODUCTION INFERENCE & TELEMETRY
     # ═══════════════════════════════════════════════
     def _resolve_process_name(self, flow_feats: Dict[str, Any]) -> str:
-        """Resolves active Windows Application / Process Name for the flow using psutil."""
-        try:
-            import psutil
-            sp = flow_feats.get("_src_port")
-            dp = flow_feats.get("_dst_port", flow_feats.get("Destination Port"))
-
-            src_port = int(float(sp)) if sp is not None else None
-            dst_port = int(float(dp)) if dp is not None else None
-
-            conns = {}
-            active_procs = {}
-            for c in psutil.net_connections(kind="inet"):
-                if c.pid:
-                    try:
-                        pname = psutil.Process(c.pid).name()
-                        if pname and pname.lower() not in ["system idle process", "pythonservice.exe"]:
-                            if c.laddr:
-                                conns[c.laddr.port] = pname
-                            if c.raddr:
-                                conns[c.raddr.port] = pname
-                            active_procs[c.pid] = pname
-                    except Exception:
-                        pass
-
-            # 1. Exact socket port match (Local or Remote)
-            if src_port and src_port in conns:
-                return conns[src_port]
-            if dst_port and dst_port in conns:
-                return conns[dst_port]
-
-            # 2. Match active running application processes by traffic type
-            proc_names = list(active_procs.values())
-            if proc_names:
-                # Check VS Code
-                code_apps = [p for p in proc_names if "code" in p.lower()]
-                if code_apps and (dst_port in [80, 443, 8080] or src_port in [80, 443, 8080]):
-                    return code_apps[0]
-
-                # Check Web Browsers (Brave, Chrome, Edge, Firefox, Opera)
-                browsers = [p for p in proc_names if any(b in p.lower() for b in ["brave", "chrome", "msedge", "firefox", "opera"])]
-                if browsers and (dst_port in [80, 443] or src_port in [80, 443]):
-                    return browsers[0]
-
-                # Check IDEs & Developer Tools (Antigravity, Python, VS Code)
-                devs = [p for p in proc_names if any(d in p.lower() for d in ["antigravity", "python", "idea"])]
-                if devs:
-                    return devs[0]
-
-                return proc_names[0]
-        except Exception:
-            pass
-        return "svchost.exe"
+        """Resolves active Windows Application / Process Name for the flow."""
+        app_name = str(flow_feats.get("_app_name", "") or "").strip()
+        if app_name:
+            return app_name
+        sp = flow_feats.get("_src_port")
+        dp = flow_feats.get("_dst_port", flow_feats.get("Destination Port"))
+        src_port = int(float(sp)) if sp is not None else None
+        dst_port = int(float(dp)) if dp is not None else None
+        return resolve_process_name(
+            src_port=src_port,
+            dst_port=dst_port,
+            src_ip=flow_feats.get("_src_ip"),
+            dst_ip=flow_feats.get("_dst_ip"),
+        )
 
     def _evaluate_and_post_flow(self, flow_feats: Dict[str, Any], is_live: bool = False):
         import urllib.request
@@ -1290,7 +1252,8 @@ class CortexAgentGUI(ctk.CTk):
                     src_ip=src_ip,
                     dst_ip=dst_ip,
                     protocol=protocol,
-                    dst_port=dst_port
+                    dst_port=dst_port,
+                    app_name=app_name
                 )
 
             # 3. Post Telemetry to Cloud Backend (API)
@@ -1326,7 +1289,8 @@ class CortexAgentGUI(ctk.CTk):
                         "src_ip": src_ip,
                         "dst_ip": dst_ip,
                         "protocol": protocol,
-                        "dst_port": dst_port
+                        "dst_port": dst_port,
+                        "app_name": app_name
                     }).encode("utf-8")
                     req2 = urllib.request.Request(
                         f"{self.target_api_url.rstrip('/')}/alerts/record",

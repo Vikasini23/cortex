@@ -6,6 +6,7 @@ and provides multi-criteria filtering and report generation capabilities.
 import json
 import logging
 import sqlite3
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -29,8 +30,23 @@ class AlertEngine:
         self.sqlite_path = self.db_dir / "alerts.db"
         self.csv_path = self.db_dir / "live_alerts.csv"
         self.json_path = self.db_dir / "live_alerts.json"
+        self._id_lock = threading.Lock()
+        self._last_ms = 0
+        self._ms_seq = 0
 
         self._init_sqlite_db()
+
+    def _next_alert_id(self, now: datetime) -> str:
+        """Generates a unique alert ID while preserving the ALT-YYYYMMDDHHMMSS-mmm format."""
+        with self._id_lock:
+            now_ms = int(time.time() * 1000)
+            if now_ms <= self._last_ms:
+                self._ms_seq += 1
+                now_ms = self._last_ms + self._ms_seq
+            else:
+                self._last_ms = now_ms
+                self._ms_seq = 0
+            return f"ALT-{now.strftime('%Y%m%d%H%M%S')}-{now_ms % 10000:04d}"
 
     def _init_sqlite_db(self) -> None:
         """Initializes SQLite alerts database table schema."""
@@ -53,6 +69,12 @@ class AlertEngine:
                         class_probabilities TEXT
                     )
                 """)
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS alert_applications (
+                        alert_id TEXT PRIMARY KEY,
+                        app_name TEXT
+                    )
+                """)
                 conn.commit()
             logger.info("Initialized SQLite alert database at %s", self.sqlite_path)
         except Exception as e:
@@ -64,7 +86,8 @@ class AlertEngine:
         src_ip: str = "192.168.1.100",
         dst_ip: str = "10.0.0.1",
         protocol: str = "TCP",
-        dst_port: int = 80
+        dst_port: int = 80,
+        app_name: str = ""
     ) -> Dict[str, Any]:
         """
         Processes a raw prediction result, attaches metadata, and persists the alert event.
@@ -75,12 +98,13 @@ class AlertEngine:
             dst_ip: Destination IP address.
             protocol: IP Protocol name.
             dst_port: Destination port integer.
+            app_name: Owning live OS application/process name.
 
         Returns:
             Structured alert event dictionary.
         """
         now = datetime.now()
-        alert_id = f"ALT-{now.strftime('%Y%m%d%H%M%S')}-{int(time.time() * 1000) % 1000}"
+        alert_id = self._next_alert_id(now)
 
         alert_event = {
             "id": alert_id,
@@ -94,18 +118,21 @@ class AlertEngine:
             "protocol": protocol,
             "dst_port": int(dst_port),
             "prediction_time_ms": float(prediction_result.get("Prediction_Time_ms", 0.03)),
-            "class_probabilities": json.dumps(prediction_result.get("Class_Probabilities", {}))
+            "class_probabilities": json.dumps(prediction_result.get("Class_Probabilities", {})),
+            "app_name": app_name or "",
         }
 
         # Persist alert
         self._save_to_sqlite(alert_event)
-        self._append_to_csv(alert_event)
+        csv_row = {k: v for k, v in alert_event.items() if k != "app_name"}
+        self._append_to_csv(csv_row)
 
+        app_tag = f" [{app_name}]" if app_name else ""
         logger.info(
-            "ALERT [%s]: %s | Risk: %s (%s/100) | %s -> %s:%d",
+            "ALERT [%s]: %s | Risk: %s (%s/100) |%s %s -> %s:%d",
             alert_event["risk_level"], alert_event["attack_type"],
             alert_event["risk_level"], alert_event["risk_score"],
-            src_ip, dst_ip, dst_port
+            app_tag, src_ip, dst_ip, dst_port
         )
 
         return alert_event
@@ -118,16 +145,40 @@ class AlertEngine:
 
     def _save_to_sqlite(self, alert: Dict[str, Any]) -> None:
         """Saves a single alert record into SQLite database."""
+        db_row = {
+            "id": alert["id"],
+            "timestamp": alert["timestamp"],
+            "attack_type": alert["attack_type"],
+            "confidence": alert["confidence"],
+            "risk_score": alert["risk_score"],
+            "risk_level": alert["risk_level"],
+            "src_ip": alert["src_ip"],
+            "dst_ip": alert["dst_ip"],
+            "protocol": alert["protocol"],
+            "dst_port": alert["dst_port"],
+            "prediction_time_ms": alert["prediction_time_ms"],
+            "class_probabilities": alert["class_probabilities"],
+        }
+        app_name = str(alert.get("app_name", "") or "").strip()
         try:
             with sqlite3.connect(str(self.sqlite_path)) as conn:
                 cursor = conn.cursor()
                 cursor.execute("""
-                    INSERT INTO alerts VALUES (
+                    INSERT INTO alerts (
+                        id, timestamp, attack_type, confidence, risk_score,
+                        risk_level, src_ip, dst_ip, protocol, dst_port,
+                        prediction_time_ms, class_probabilities
+                    ) VALUES (
                         :id, :timestamp, :attack_type, :confidence, :risk_score,
                         :risk_level, :src_ip, :dst_ip, :protocol, :dst_port,
                         :prediction_time_ms, :class_probabilities
                     )
-                """, alert)
+                """, db_row)
+                if app_name:
+                    cursor.execute(
+                        "INSERT OR REPLACE INTO alert_applications (alert_id, app_name) VALUES (?, ?)",
+                        (db_row["id"], app_name)
+                    )
                 conn.commit()
         except Exception as e:
             logger.error("Failed writing alert to SQLite: %s", e)
@@ -155,7 +206,14 @@ class AlertEngine:
 
     def get_alerts_after_rowid(self, last_rowid: int = 0, limit: int = 50) -> Tuple[List[Dict[str, Any]], int]:
         """Fetches stored alerts inserted after last_rowid, returning (alerts_list, max_new_rowid)."""
-        query = "SELECT rowid, * FROM alerts WHERE rowid > ? ORDER BY rowid ASC LIMIT ?"
+        query = """
+            SELECT a.rowid AS rowid, a.*, COALESCE(aa.app_name, '') AS app_name
+            FROM alerts a
+            LEFT JOIN alert_applications aa ON a.id = aa.alert_id
+            WHERE a.rowid > ?
+            ORDER BY a.rowid ASC
+            LIMIT ?
+        """
         results = []
         max_rowid = last_rowid
         try:
@@ -187,26 +245,31 @@ class AlertEngine:
         """
         Queries and filters stored alerts with multi-parameter criteria.
         """
-        query = "SELECT * FROM alerts WHERE 1=1"
+        query = """
+            SELECT a.*, COALESCE(aa.app_name, '') AS app_name
+            FROM alerts a
+            LEFT JOIN alert_applications aa ON a.id = aa.alert_id
+            WHERE 1=1
+        """
         params = []
 
         if protocol:
-            query += " AND protocol = ?"
+            query += " AND a.protocol = ?"
             params.append(protocol)
         if src_ip:
-            query += " AND src_ip = ?"
+            query += " AND a.src_ip = ?"
             params.append(src_ip)
         if dst_ip:
-            query += " AND dst_ip = ?"
+            query += " AND a.dst_ip = ?"
             params.append(dst_ip)
         if risk_level:
-            query += " AND risk_level = ?"
+            query += " AND a.risk_level = ?"
             params.append(risk_level)
         if attack_type:
-            query += " AND attack_type = ?"
+            query += " AND a.attack_type = ?"
             params.append(attack_type)
 
-        query += " ORDER BY timestamp DESC LIMIT ?"
+        query += " ORDER BY a.timestamp DESC LIMIT ?"
         params.append(limit)
 
         results = []
@@ -242,33 +305,34 @@ class AlertEngine:
         params = []
 
         if time_range == "24h":
-            where_clauses.append("timestamp >= datetime('now', '-1 day')")
+            where_clauses.append("a.timestamp >= datetime('now', '-1 day')")
         elif time_range == "7d":
-            where_clauses.append("timestamp >= datetime('now', '-7 days')")
+            where_clauses.append("a.timestamp >= datetime('now', '-7 days')")
         elif time_range == "30d":
-            where_clauses.append("timestamp >= datetime('now', '-30 days')")
+            where_clauses.append("a.timestamp >= datetime('now', '-30 days')")
         elif start_date and end_date:
-            where_clauses.append("timestamp BETWEEN ? AND ?")
+            where_clauses.append("a.timestamp BETWEEN ? AND ?")
             params.extend([start_date, end_date])
 
         if attack_type and attack_type != "All":
-            where_clauses.append("attack_type = ?")
+            where_clauses.append("a.attack_type = ?")
             params.append(attack_type)
 
         if risk_level and risk_level != "All":
-            where_clauses.append("risk_level = ?")
+            where_clauses.append("a.risk_level = ?")
             params.append(risk_level)
 
         if search:
             search_pattern = f"%{search}%"
-            where_clauses.append("(id LIKE ? OR src_ip LIKE ? OR dst_ip LIKE ? OR attack_type LIKE ?)")
-            params.extend([search_pattern, search_pattern, search_pattern, search_pattern])
+            where_clauses.append("(a.id LIKE ? OR a.src_ip LIKE ? OR a.dst_ip LIKE ? OR a.attack_type LIKE ? OR COALESCE(aa.app_name, '') LIKE ?)")
+            params.extend([search_pattern, search_pattern, search_pattern, search_pattern, search_pattern])
 
         where_sql = " AND ".join(where_clauses)
-        count_sql = f"SELECT COUNT(*) FROM alerts WHERE {where_sql}"
-        
+        from_clause = "FROM alerts a LEFT JOIN alert_applications aa ON a.id = aa.alert_id"
+        count_sql = f"SELECT COUNT(*) {from_clause} WHERE {where_sql}"
+
         offset = (page - 1) * page_size
-        data_sql = f"SELECT * FROM alerts WHERE {where_sql} ORDER BY timestamp DESC LIMIT ? OFFSET ?"
+        data_sql = f"SELECT a.*, COALESCE(aa.app_name, '') AS app_name {from_clause} WHERE {where_sql} ORDER BY a.timestamp DESC LIMIT ? OFFSET ?"
         data_params = params + [page_size, offset]
 
         total = 0

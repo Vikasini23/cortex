@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional, Union
 
 import pandas as pd
 
-from src.packet_capture import PacketCapturer, list_network_interfaces
+from src.packet_capture import PacketCapturer, list_network_interfaces, resolve_process_name
 from src.flow_builder import FlowBuilder
 from src.prediction_service import PredictionService
 from src.alert_engine import AlertEngine
@@ -111,8 +111,14 @@ class LiveMonitor:
             # Extract metadata
             src_ip = flow_feats.pop("_src_ip", "192.168.1.100")
             dst_ip = flow_feats.pop("_dst_ip", "10.0.0.1")
+            src_port = int(float(flow_feats.pop("_src_port", 0) or 0))
             protocol = flow_feats.pop("_protocol", "TCP")
             dst_port = int(flow_feats.get("Destination Port", 80))
+            app_name = str(flow_feats.pop("_app_name", "") or "").strip()
+            if not app_name:
+                app_name = resolve_process_name(
+                    src_port=src_port, dst_port=dst_port, src_ip=src_ip, dst_ip=dst_ip
+                )
 
             # Remove private keys before inference
             for k in list(flow_feats.keys()):
@@ -128,7 +134,8 @@ class LiveMonitor:
                 src_ip=src_ip,
                 dst_ip=dst_ip,
                 protocol=protocol,
-                dst_port=dst_port
+                dst_port=dst_port,
+                app_name=app_name
             )
 
             # Notify FastAPI session metrics manager
